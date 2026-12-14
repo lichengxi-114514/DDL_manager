@@ -1,0 +1,281 @@
+"""三档参数、周计划流水线编排与指标计算。"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+
+from .intervals import segment_free_interval, subtract_intervals
+from .models import State
+from .scheduler import (
+    FreeSpan,
+    WorkSlot,
+    allocate,
+    count_switches,
+    deadline_minutes,
+    edf_earliest_completion,
+    feasibility_check,
+)
+
+SEGMENT_MIN_CHUNK = 30
+
+
+@dataclass(frozen=True)
+class TierParams:
+    name: str
+    daily_cap: int
+    session_len: int
+    break_min: int
+    min_importance: int
+    optional_habits: str  # "keep" | "skip"
+
+
+DEFAULT_TIERS = (
+    TierParams("轻松", 240, 90, 20, 3, "keep"),
+    TierParams("标准", 360, 60, 10, 1, "keep"),
+    TierParams("冲刺", 540, 50, 5, 1, "skip"),
+)
+
+
+@dataclass
+class DayPlan:
+    day: int
+    date: date
+    weekday: int
+    window: tuple[int, int]
+    occupied: list[dict]
+    free: list[tuple[int, int]]
+    free_total: int
+    breaks: int
+    leftover: int
+    slots: list[WorkSlot] = field(default_factory=list)
+
+
+def build_week(state: State, start_date: date, tier: TierParams, days: int = 7):
+    """展开 7 天：固定日程/餐食/习惯占用 → 自由区间 → 按档位模板切工作段。"""
+    habits = state.habits
+    day_plans: list[DayPlan] = []
+    all_slots: list[WorkSlot] = []
+    all_spans: list[FreeSpan] = []
+    interval_counter = 0
+
+    for d in range(days):
+        origin = d * 1440
+        current = start_date + timedelta(days=d)
+        weekday = current.weekday()
+        window = (origin + habits.wake, origin + habits.bed)
+
+        occupied: list[dict] = []
+        for event in state.events:
+            if weekday in event.weekdays:
+                occupied.append({"kind": "event", "title": event.title, "start": event.start, "end": event.end})
+        for meal in habits.meals:
+            occupied.append({"kind": "meal", "title": meal.name, "start": meal.start, "end": meal.end})
+        if tier.optional_habits == "keep":
+            for habit in habits.optional_habits:
+                occupied.append({"kind": "habit", "title": habit.name, "start": habit.start, "end": habit.end})
+
+        occupied_global = [(origin + b["start"], origin + b["end"]) for b in occupied]
+        free = subtract_intervals(window, occupied_global)
+
+        day_slots: list[WorkSlot] = []
+        free_total = sum(e - s for s, e in free)
+        slots_total = 0
+        leftover_sum = 0
+        for fs, fe in free:
+            interval_counter += 1
+            slots, leftover = segment_free_interval(fs, fe, tier.session_len, tier.break_min, SEGMENT_MIN_CHUNK)
+            leftover_sum += leftover
+            for s, e in slots:
+                day_slots.append(WorkSlot(day=d, interval=interval_counter, start=s, end=e))
+                slots_total += e - s
+            all_spans.append(FreeSpan(day=d, interval=interval_counter, start=fs, end=fe))
+
+        for slot in day_slots:  # §3.4 规则 2：生成时段不得越界（断言而非裁剪）
+            assert window[0] <= slot.start < slot.end <= window[1]
+        all_slots.extend(day_slots)
+        day_plans.append(
+            DayPlan(
+                day=d,
+                date=current,
+                weekday=weekday,
+                window=window,
+                occupied=occupied,
+                free=free,
+                free_total=free_total,
+                breaks=free_total - slots_total - leftover_sum,
+                leftover=leftover_sum,
+                slots=day_slots,
+            )
+        )
+
+    all_slots.sort(key=lambda s: (s.day, s.start))
+    return day_plans, all_slots, all_spans
+
+
+def _format_minutes(anchor: date, minutes: int) -> str:
+    return (datetime.combine(anchor, time.min) + timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M")
+
+
+def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS) -> dict:
+    horizon_end = (days - 1) * 1440 + state.habits.bed
+    deadlines = {t.id: deadline_minutes(t, start_date) for t in state.tasks}
+    by_id = {t.id: t for t in state.tasks}
+
+    tier_results = []
+    for tier in tiers:
+        day_plans, slots, spans = build_week(state, start_date, tier, days)
+
+        excluded, expired, in_window, outside = [], [], [], []
+        for task in state.tasks:
+            if task.importance < tier.min_importance:
+                excluded.append(task)
+            elif deadlines[task.id] <= 0:
+                expired.append(task)
+            elif deadlines[task.id] > horizon_end:
+                outside.append(task)
+            else:
+                in_window.append(task)
+
+        pool = in_window + outside
+        allocation = allocate(slots, spans, pool, tier.daily_cap, start_date)
+
+        in_window_all = [t for t in state.tasks if 0 < deadlines[t.id] <= horizon_end]
+        feasibility = feasibility_check(slots, spans, in_window_all, tier.daily_cap, start_date)
+
+        sliding_pool = [t for t in pool if allocation.unfinished.get(t.id, 0) > 0]
+        estimates = (
+            edf_earliest_completion(slots, spans, pool, start_date) if sliding_pool else {}
+        )
+
+        task_rows = []
+        sliding_in_tier = []
+        for task in state.tasks:
+            scheduled = allocation.per_task_minutes.get(task.id, 0)
+            row = {
+                "id": task.id,
+                "title": task.title,
+                "importance": task.importance,
+                "duration_min": task.duration_min,
+                "scheduled_min": scheduled,
+                "gap_min": 0,
+                "est_completion": None,
+                "status": "完成",
+                "note": None,
+            }
+            if task in excluded:
+                row["status"] = "未纳入"
+                row["note"] = "重要性低于档位门槛"
+            elif task in expired:
+                row["status"] = "滑档"
+                row["gap_min"] = task.duration_min
+                row["note"] = "DDL 已过期"
+                sliding_in_tier.append(row)
+            elif task in outside:
+                row["status"] = "窗口外"
+                row["note"] = "DDL 超出 7 天窗口，不参与完成率"
+            elif scheduled >= task.duration_min:
+                row["status"] = "完成"
+            else:
+                row["status"] = "滑档"
+                row["gap_min"] = task.duration_min - scheduled
+                est = estimates.get(task.id)
+                if est is None:
+                    row["note"] = "全速（cap=∞）在窗口内也排不完"
+                else:
+                    row["est_completion"] = {"at": _format_minutes(start_date, est), "minutes": est}
+                    if est > deadlines[task.id]:
+                        row["note"] = "即使全速也晚于 DDL"
+                sliding_in_tier.append(row)
+            task_rows.append(row)
+
+        day_rows = []
+        for plan in day_plans:
+            blocks = [
+                {
+                    "kind": b["kind"],
+                    "title": b["title"],
+                    "start_min": b["start"],
+                    "end_min": b["end"],
+                    "note": None,
+                }
+                for b in plan.occupied
+            ]
+            for chunk in allocation.chunks:
+                if chunk.day != plan.day:
+                    continue
+                rel_start = chunk.start - plan.day * 1440
+                rel_end = chunk.end - plan.day * 1440
+                task = by_id[chunk.task_id]
+                blocks.append(
+                    {
+                        "kind": "task",
+                        "task_id": task.id,
+                        "title": task.title,
+                        "importance": task.importance,
+                        "start_min": rel_start,
+                        "end_min": rel_end,
+                        "note": "跨日" if rel_end > 1440 else None,
+                    }
+                )
+            blocks.sort(key=lambda b: b["start_min"])
+            focus = allocation.day_used.get(plan.day, 0)
+            day_rows.append(
+                {
+                    "date": plan.date.isoformat(),
+                    "weekday": plan.weekday,
+                    "window": {"start_min": state.habits.wake, "end_min": state.habits.bed},
+                    "blocks": blocks,
+                    "focus_min": focus,
+                    "idle_min": plan.free_total - plan.breaks - focus,
+                }
+            )
+
+        denominator = sum(t.duration_min for t in in_window)
+        numerator = sum(min(allocation.per_task_minutes.get(t.id, 0), t.duration_min) for t in in_window)
+        completion_rate = round(numerator / denominator, 4) if denominator else None
+
+        warnings = []
+        if sliding_in_tier:
+            warnings.append(
+                {
+                    "code": "sliding",
+                    "message": f"{tier.name}档下 {len(sliding_in_tier)} 个窗口内 DDL 无法按期完成",
+                }
+            )
+        if outside:
+            warnings.append(
+                {
+                    "code": "outside_window",
+                    "message": f"{len(outside)} 个 DDL 超出 7 天窗口，不参与本窗口完成率",
+                }
+            )
+
+        tier_results.append(
+            {
+                "name": tier.name,
+                "params": {
+                    "daily_cap_min": tier.daily_cap,
+                    "session_len_min": tier.session_len,
+                    "break_min": tier.break_min,
+                    "min_importance": tier.min_importance,
+                    "optional_habits": tier.optional_habits,
+                },
+                "days": day_rows,
+                "metrics": {
+                    "focus_min": sum(allocation.day_used.values()),
+                    "idle_min": sum(r["idle_min"] for r in day_rows),
+                    "completion_rate": completion_rate,
+                    "switches_before": count_switches(allocation.slots),
+                },
+                "tasks": task_rows,
+                "feasibility": {
+                    "ok": feasibility["ok"],
+                    "message": "EDF 可行性检查：全部窗口内任务可排完"
+                    if feasibility["ok"]
+                    else f"按 EDF 策略排不下 {len(feasibility['unfinished'])} 个任务（保守判断，不代表一定不可行）",
+                },
+                "warnings": warnings,
+            }
+        )
+
+    return {"start_date": start_date.isoformat(), "horizon_days": days, "tiers": tier_results}
