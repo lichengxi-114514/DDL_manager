@@ -6,7 +6,9 @@ from datetime import date, datetime, time, timedelta
 
 from .intervals import segment_free_interval, subtract_intervals
 from .models import State
+from .optimizer import optimize_placement
 from .scheduler import (
+    Chunk,
     FreeSpan,
     WorkSlot,
     allocate,
@@ -138,6 +140,12 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
 
         pool = in_window + outside
         allocation = allocate(slots, spans, pool, tier.daily_cap, start_date)
+        optimized = optimize_placement(allocation.slots, pool, start_date)
+        chunks = [
+            Chunk(s.task_id, s.day, s.start, s.start + s.minutes)
+            for s in optimized
+            if s.task_id is not None
+        ] + [c for c in allocation.chunks if not by_id[c.task_id].splittable]
 
         in_window_all = [t for t in state.tasks if 0 < deadlines[t.id] <= horizon_end]
         feasibility = feasibility_check(slots, spans, in_window_all, tier.daily_cap, start_date)
@@ -200,7 +208,7 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
                 }
                 for b in plan.occupied
             ]
-            for chunk in allocation.chunks:
+            for chunk in chunks:
                 if chunk.day != plan.day:
                     continue
                 rel_start = chunk.start - plan.day * 1440
@@ -266,6 +274,7 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
                     "idle_min": sum(r["idle_min"] for r in day_rows),
                     "completion_rate": completion_rate,
                     "switches_before": count_switches(allocation.slots),
+                    "switches_after": count_switches(optimized),
                 },
                 "tasks": task_rows,
                 "feasibility": {
