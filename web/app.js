@@ -233,6 +233,26 @@ function renderWarnings(tier) {
   box.hidden = false;
 }
 
+function renderTierMeta(tier) {
+  const p = tier.params;
+  const box = $("tier-meta");
+  box.replaceChildren();
+  const chips = [
+    ["每日专注上限", fmtDur(p.daily_cap_min)],
+    ["单段时长", p.session_len_min + " 分"],
+    ["段间休息", p.break_min + " 分"],
+    ["任务门槛", "★≥" + p.min_importance],
+    ["可选习惯", p.optional_habits === "skip" ? "可跳过" : "保留"],
+  ];
+  for (const [label, value] of chips) {
+    const chip = el("span", { class: "chip" });
+    chip.append(document.createTextNode(label + " "));
+    chip.append(el("b", { text: value }));
+    box.append(chip);
+  }
+  box.hidden = false;
+}
+
 function renderMetrics(tier) {
   const m = tier.metrics;
   const box = $("metrics");
@@ -266,11 +286,21 @@ function renderDays(tier) {
     const header = el("div", { class: "day-head" },
       el("div", { class: "date", text: day.date.slice(5) + " " + WEEKDAYS[day.weekday] }),
       el("div", { class: "win", text: fmtMin(day.window.start_min) + " – " + fmtMin(day.window.end_min) }),
+      el("div", { class: "focus", text: "专注 " + fmtDur(day.focus_min) + " · 空余 " + fmtDur(day.idle_min) }),
     );
     col.append(header);
     const track = el("div", { class: "day-track" });
     const winStart = day.window.start_min;
     const span = day.window.end_min - winStart;
+    const firstTick = Math.ceil(winStart / 120) * 120;
+    for (let tick = firstTick; tick < day.window.end_min; tick += 120) {
+      const line = el("div", {
+        class: "grid-line",
+        style: "top:" + (((tick - winStart) / span) * 100).toFixed(2) + "%",
+      });
+      line.append(el("span", { text: fmtMin(tick) }));
+      track.append(line);
+    }
     for (const block of day.blocks) {
       const top = ((block.start_min - winStart) / span) * 100;
       const height = Math.max(((block.end_min - block.start_min) / span) * 100, 2.0);
@@ -325,6 +355,7 @@ function renderTaskStatus(tier) {
 
 function renderTier(plan) {
   const tier = plan.tiers[activeTier];
+  renderTierMeta(tier);
   renderWarnings(tier);
   renderMetrics(tier);
   renderDays(tier);
@@ -382,6 +413,31 @@ async function init() {
       tasks: [],
     });
     showError(res.error);
+  }
+
+  // 演示模式：?auto=1 载入示例并直接生成，可加 tier=0..2 / err=1
+  const params = new URLSearchParams(location.search);
+  if (params.get("auto") === "1") {
+    await loadExample();
+    await generate();
+    const tierParam = params.get("tier");
+    if (tierParam !== null && currentPlan) {
+      const tierIndex = Number(tierParam);
+      if (Number.isInteger(tierIndex) && tierIndex >= 0 && tierIndex < currentPlan.tiers.length && tierIndex !== activeTier) {
+        activeTier = tierIndex;
+        renderTabs(currentPlan);
+        renderTier(currentPlan);
+      }
+    }
+    if (params.get("err") === "1") {
+      $("habit-wake").value = "09:00";
+      await generate();
+    }
+    if (params.get("view") === "tasks") {
+      $("days").hidden = true;
+      $("legend").hidden = true;
+      $("metrics").hidden = true;
+    }
   }
 }
 
