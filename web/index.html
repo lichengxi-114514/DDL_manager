@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DDL_manager · 分档时间规划平台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>DDL_manager</h1>
+      <span class="subtitle">分档时间规划平台 · 本地单用户</span>
+    </div>
+    <div class="topbar-actions">
+      <label class="inline-field">规划起始日期
+        <input type="date" id="start-date">
+      </label>
+      <button id="btn-example" class="ghost" type="button">载入示例</button>
+      <button id="btn-plan" class="primary" type="button">生成计划</button>
+    </div>
+  </header>
+  <div id="global-error" class="global-error" hidden></div>
+
+  <main class="layout">
+    <aside class="inputs">
+      <section class="card">
+        <div class="card-head">
+          <h2>固定日程</h2>
+          <button class="mini" id="add-event" type="button">+ 添加</button>
+        </div>
+        <div class="rows" id="rows-events"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>DDL 任务</h2>
+          <button class="mini" id="add-task" type="button">+ 添加</button>
+        </div>
+        <div class="rows" id="rows-tasks"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>作息习惯</h2></div>
+        <div class="habit-basic">
+          <label>起床 <input type="time" id="habit-wake" step="300"></label>
+          <label>就寝 <input type="time" id="habit-bed" step="300"></label>
+        </div>
+        <div class="subhead">三餐</div>
+        <div class="rows" id="rows-meals"></div>
+        <div class="card-head small">
+          <h3>可选习惯（冲刺档可跳过）</h3>
+          <button class="mini" id="add-optional" type="button">+ 添加</button>
+        </div>
+        <div class="rows" id="rows-optional"></div>
+      </section>
+    </aside>
+
+    <section class="plan-area">
+      <div id="empty-hint" class="empty-hint" hidden>
+        还没有数据：点击右上角「载入示例」快速体验，或直接在左侧录入。
+      </div>
+      <nav class="tabs" id="tier-tabs" hidden></nav>
+      <div class="warnings" id="warnings" hidden></div>
+      <div class="metrics" id="metrics" hidden></div>
+      <div class="legend" id="legend" hidden>
+        <span><i class="swatch event"></i>固定日程</span>
+        <span><i class="swatch meal"></i>餐食 / 习惯（斜纹）</span>
+        <span><i class="swatch imp5"></i>任务 5★</span>
+        <span><i class="swatch imp4"></i>4★</span>
+        <span><i class="swatch imp3"></i>3★</span>
+        <span><i class="swatch imp2"></i>2★</span>
+        <span><i class="swatch imp1"></i>1★</span>
+      </div>
+      <div class="days" id="days"></div>
+      <section class="task-status" id="task-status" hidden>
+        <h2>任务状态（按重要性排序）</h2>
+        <div class="rows" id="task-status-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

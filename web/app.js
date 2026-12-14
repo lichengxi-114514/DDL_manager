@@ -1,0 +1,388 @@
+"use strict";
+
+const WEEKDAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+const DAY_LETTERS = ["一", "二", "三", "四", "五", "六", "日"];
+const SAMPLE_START = "2026-12-14";
+
+let currentPlan = null;
+let activeTier = 1;
+
+/* ---------- 工具 ---------- */
+
+function $(id) { return document.getElementById(id); }
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value);
+    }
+  }
+  for (const child of children) {
+    if (child != null) node.append(child);
+  }
+  return node;
+}
+
+function fmtMin(min) {
+  const day = Math.floor(min / 1440);
+  const rest = min % 1440;
+  const text = String(Math.floor(rest / 60)).padStart(2, "0") + ":" + String(rest % 60).padStart(2, "0");
+  return day > 0 ? "次日 " + text : text;
+}
+
+function fmtDur(min) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h && m) return h + "小时" + m + "分";
+  if (h) return h + "小时";
+  return m + "分";
+}
+
+async function api(method, path, body) {
+  const options = { method, headers: { "Content-Type": "application/json" } };
+  if (body !== undefined) options.body = JSON.stringify(body);
+  try {
+    const resp = await fetch(path, options);
+    return await resp.json();
+  } catch (err) {
+    return { ok: false, error: { code: "network", message: "无法连接本地服务器：" + err } };
+  }
+}
+
+function showError(error) {
+  const box = $("global-error");
+  box.replaceChildren();
+  box.append(el("b", { text: "请求未通过：" + (error.message || error.code) }));
+  if (Array.isArray(error.fields)) {
+    for (const f of error.fields) {
+      box.append(el("div", { text: "· " + f.field + "：" + f.message }));
+    }
+  }
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function hideError() { $("global-error").hidden = true; }
+
+/* ---------- 输入区渲染 ---------- */
+
+function makeWeekdayToggles(selected) {
+  const wrap = el("div", { class: "weekday-toggles" });
+  DAY_LETTERS.forEach((letter, i) => {
+    const btn = el("button", { type: "button", text: letter, "data-day": String(i) });
+    if (selected.includes(i)) btn.classList.add("on");
+    btn.addEventListener("click", () => btn.classList.toggle("on"));
+    wrap.append(btn);
+  });
+  return wrap;
+}
+
+function readWeekdays(row) {
+  return [...row.querySelectorAll(".weekday-toggles button.on")].map((b) => Number(b.dataset.day)).sort((a, b) => a - b);
+}
+
+function addEventRow(event) {
+  const e = event || { title: "", weekdays: [0], start: "08:00", end: "09:30" };
+  const row = el("div", { class: "row" });
+  const title = el("input", { type: "text", placeholder: "日程名称", value: e.title });
+  const days = makeWeekdayToggles(e.weekdays);
+  const start = el("input", { type: "time", step: "300", value: e.start });
+  const end = el("input", { type: "time", step: "300", value: e.end });
+  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  del.addEventListener("click", () => row.remove());
+  row.append(title, days, start, end, del);
+  $("rows-events").append(row);
+}
+
+function addTaskRow(task) {
+  const t = task || { title: "", deadline: "", duration_min: 60, importance: 3, splittable: true };
+  const row = el("div", { class: "row" });
+  const title = el("input", { type: "text", placeholder: "任务名称", value: t.title });
+  const deadline = el("input", { type: "datetime-local", step: "300", value: t.deadline ? t.deadline.replace(" ", "T") : "" });
+  const duration = el("input", { type: "number", min: "5", step: "5", value: String(t.duration_min), title: "预计时长（分钟）" });
+  const importance = el("select", { title: "重要性 1–5" });
+  for (let i = 5; i >= 1; i--) {
+    const opt = el("option", { value: String(i), text: "★" + i });
+    if (i === t.importance) opt.selected = true;
+    importance.append(opt);
+  }
+  const splitLabel = el("label", { class: "splittable" });
+  const split = el("input", { type: "checkbox" });
+  split.checked = t.splittable !== false;
+  splitLabel.append(split, document.createTextNode("可拆分"));
+  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  del.addEventListener("click", () => row.remove());
+  row.append(title, deadline, duration, importance, splitLabel, del);
+  $("rows-tasks").append(row);
+}
+
+function addMealRow(meal, index) {
+  const m = meal || { name: "", start: "12:00", end: "13:00" };
+  const row = el("div", { class: "row", "data-meal": String(index) });
+  const name = el("input", { type: "text", placeholder: "餐名", value: m.name });
+  const start = el("input", { type: "time", step: "300", value: m.start });
+  const end = el("input", { type: "time", step: "300", value: m.end });
+  row.append(name, start, end);
+  $("rows-meals").append(row);
+}
+
+function addOptionalRow(habit) {
+  const h = habit || { name: "", start: "18:00", end: "19:00" };
+  const row = el("div", { class: "row" });
+  const name = el("input", { type: "text", placeholder: "习惯名称", value: h.name });
+  const start = el("input", { type: "time", step: "300", value: h.start });
+  const end = el("input", { type: "time", step: "300", value: h.end });
+  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  del.addEventListener("click", () => row.remove());
+  row.append(name, start, end, del);
+  $("rows-optional").append(row);
+}
+
+function clearRows() {
+  for (const id of ["rows-events", "rows-tasks", "rows-meals", "rows-optional"]) {
+    $(id).replaceChildren();
+  }
+}
+
+function renderInputs(state) {
+  clearRows();
+  $("habit-wake").value = state.habits.wake;
+  $("habit-bed").value = state.habits.bed;
+  state.events.forEach(addEventRow);
+  state.tasks.forEach(addTaskRow);
+  (state.habits.meals || []).forEach(addMealRow);
+  (state.habits.optional_habits || []).forEach(addOptionalRow);
+  const hasData = state.events.length > 0 || state.tasks.length > 0;
+  $("empty-hint").hidden = hasData || currentPlan !== null;
+}
+
+/* ---------- 输入收集 ---------- */
+
+function collectState() {
+  const events = [...$("rows-events").querySelectorAll(".row")].map((row, i) => ({
+    id: "ev" + (i + 1),
+    title: row.querySelector('input[type="text"]').value.trim(),
+    weekdays: readWeekdays(row),
+    start: row.querySelectorAll('input[type="time"]')[0].value,
+    end: row.querySelectorAll('input[type="time"]')[1].value,
+  }));
+  const tasks = [...$("rows-tasks").querySelectorAll(".row")].map((row, i) => ({
+    id: "t" + (i + 1),
+    title: row.querySelector('input[type="text"]').value.trim(),
+    deadline: (row.querySelector('input[type="datetime-local"]').value || "").replace("T", " "),
+    duration_min: Number(row.querySelector('input[type="number"]').value),
+    importance: Number(row.querySelector("select").value),
+    splittable: row.querySelector('input[type="checkbox"]').checked,
+  }));
+  const meals = [...$("rows-meals").querySelectorAll(".row")].map((row) => ({
+    name: row.querySelector('input[type="text"]').value.trim(),
+    start: row.querySelectorAll('input[type="time"]')[0].value,
+    end: row.querySelectorAll('input[type="time"]')[1].value,
+  }));
+  const optional = [...$("rows-optional").querySelectorAll(".row")].map((row) => ({
+    name: row.querySelector('input[type="text"]').value.trim(),
+    start: row.querySelectorAll('input[type="time"]')[0].value,
+    end: row.querySelectorAll('input[type="time"]')[1].value,
+  }));
+  return {
+    habits: {
+      wake: $("habit-wake").value,
+      bed: $("habit-bed").value,
+      meals,
+      optional_habits: optional,
+    },
+    events,
+    tasks,
+  };
+}
+
+/* ---------- 计划渲染 ---------- */
+
+function renderTabs(plan) {
+  const tabs = $("tier-tabs");
+  tabs.replaceChildren();
+  plan.tiers.forEach((tier, i) => {
+    const btn = el("button", { type: "button", text: tier.name });
+    if (i === activeTier) btn.classList.add("active");
+    btn.addEventListener("click", () => {
+      activeTier = i;
+      renderTabs(plan);
+      renderTier(plan);
+    });
+    tabs.append(btn);
+  });
+  tabs.hidden = false;
+}
+
+function renderWarnings(tier) {
+  const box = $("warnings");
+  box.replaceChildren();
+  const feasibility = tier.feasibility;
+  if (feasibility && feasibility.message) {
+    box.append(el("div", {
+      class: "warn-banner info",
+      text: feasibility.message,
+    }));
+  }
+  for (const w of tier.warnings || []) {
+    box.append(el("div", { class: "warn-banner", text: "⚠ " + w.message }));
+  }
+  box.hidden = false;
+}
+
+function renderMetrics(tier) {
+  const m = tier.metrics;
+  const box = $("metrics");
+  box.replaceChildren();
+  const rate = m.completion_rate == null ? "—" : (m.completion_rate * 100).toFixed(1) + "%";
+  const items = [
+    ["完成率", rate],
+    ["总专注", fmtDur(m.focus_min)],
+    ["任务切换次数", m.switches_before + " → " + m.switches_after],
+    ["空余时间", fmtDur(m.idle_min)],
+  ];
+  for (const [label, value] of items) {
+    box.append(el("div", { class: "metric" },
+      el("div", { class: "label", text: label }),
+      el("div", { class: "value", text: value }),
+    ));
+  }
+  box.hidden = false;
+}
+
+function blockClass(block) {
+  if (block.kind === "task") return "block task imp" + block.importance;
+  return "block " + block.kind;
+}
+
+function renderDays(tier) {
+  const daysBox = $("days");
+  daysBox.replaceChildren();
+  for (const day of tier.days) {
+    const col = el("div", { class: "day-col" });
+    const header = el("div", { class: "day-head" },
+      el("div", { class: "date", text: day.date.slice(5) + " " + WEEKDAYS[day.weekday] }),
+      el("div", { class: "win", text: fmtMin(day.window.start_min) + " – " + fmtMin(day.window.end_min) }),
+    );
+    col.append(header);
+    const track = el("div", { class: "day-track" });
+    const winStart = day.window.start_min;
+    const span = day.window.end_min - winStart;
+    for (const block of day.blocks) {
+      const top = ((block.start_min - winStart) / span) * 100;
+      const height = Math.max(((block.end_min - block.start_min) / span) * 100, 2.0);
+      const node = el("div", {
+        class: blockClass(block),
+        style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%",
+        title: fmtMin(block.start_min) + "–" + fmtMin(block.end_min) + " " + block.title +
+          (block.importance ? "（★" + block.importance + "）" : ""),
+      });
+      node.append(document.createTextNode(fmtMin(block.start_min) + " " + block.title));
+      if (block.note) node.append(el("span", { class: "note", text: block.note }));
+      track.append(node);
+    }
+    col.append(track);
+    daysBox.append(col);
+  }
+  daysBox.hidden = false;
+  $("legend").hidden = false;
+}
+
+const STATUS_CLASS = {
+  "完成": "done",
+  "滑档": "slide",
+  "未纳入": "excluded",
+  "窗口外": "outside",
+};
+
+function renderTaskStatus(tier) {
+  const list = $("task-status-list");
+  list.replaceChildren();
+  const tasks = [...tier.tasks].sort((a, b) => b.importance - a.importance);
+  for (const task of tasks) {
+    const row = el("div", { class: "task-row" },
+      el("span", { class: "stars", text: "★".repeat(task.importance) }),
+      el("span", { class: "title", text: task.title }),
+      el("span", { class: "badge " + (STATUS_CLASS[task.status] || "outside"), text: task.status }),
+      el("span", { class: "detail", text: "已排 " + task.scheduled_min + "/" + task.duration_min + " 分钟" }),
+    );
+    if (task.gap_min) {
+      row.append(el("span", { class: "detail", text: "缺口 " + task.gap_min + " 分钟" }));
+    }
+    if (task.est_completion && task.est_completion.at) {
+      row.append(el("span", { class: "detail", text: "最早完成估计：" + task.est_completion.at }));
+    }
+    if (task.note) {
+      row.append(el("span", { class: "detail", text: task.note }));
+    }
+    list.append(row);
+  }
+  $("task-status").hidden = false;
+}
+
+function renderTier(plan) {
+  const tier = plan.tiers[activeTier];
+  renderWarnings(tier);
+  renderMetrics(tier);
+  renderDays(tier);
+  renderTaskStatus(tier);
+}
+
+function renderPlan(plan) {
+  currentPlan = plan;
+  activeTier = plan.tiers.length > 1 ? 1 : 0;
+  $("empty-hint").hidden = true;
+  renderTabs(plan);
+  renderTier(plan);
+}
+
+/* ---------- 动作 ---------- */
+
+async function generate() {
+  hideError();
+  const state = collectState();
+  const saved = await api("PUT", "/api/state", state);
+  if (!saved.ok) return showError(saved.error);
+  const startDate = $("start-date").value;
+  if (!startDate) return showError({ message: "请先选择规划起始日期" });
+  const res = await api("POST", "/api/plan", { start_date: startDate });
+  if (!res.ok) return showError(res.error);
+  renderPlan(res.plan);
+}
+
+async function loadExample() {
+  hideError();
+  const res = await api("GET", "/api/example");
+  if (!res.ok) return showError(res.error);
+  renderInputs(res.state);
+  $("start-date").value = SAMPLE_START;
+  const saved = await api("PUT", "/api/state", res.state);
+  if (!saved.ok) return showError(saved.error);
+}
+
+async function init() {
+  const today = new Date();
+  $("start-date").value = today.toISOString().slice(0, 10);
+  $("btn-example").addEventListener("click", loadExample);
+  $("btn-plan").addEventListener("click", generate);
+  $("add-event").addEventListener("click", () => addEventRow());
+  $("add-task").addEventListener("click", () => addTaskRow());
+  $("add-optional").addEventListener("click", () => addOptionalRow());
+
+  const res = await api("GET", "/api/state");
+  if (res.ok) {
+    renderInputs(res.state);
+  } else {
+    renderInputs({
+      habits: { wake: "07:30", bed: "23:30", meals: [], optional_habits: [] },
+      events: [],
+      tasks: [],
+    });
+    showError(res.error);
+  }
+}
+
+init();

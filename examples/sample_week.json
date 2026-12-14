@@ -1,0 +1,29 @@
+{
+  "habits": {
+    "wake": "07:30",
+    "bed": "23:30",
+    "meals": [
+      {"name": "早餐", "start": "07:30", "end": "08:00"},
+      {"name": "午餐", "start": "12:00", "end": "13:00"},
+      {"name": "晚餐", "start": "18:00", "end": "19:00"}
+    ],
+    "optional_habits": [
+      {"name": "锻炼", "start": "17:00", "end": "18:00"}
+    ]
+  },
+  "events": [
+    {"id": "ds", "title": "数据结构课", "weekdays": [0, 2], "start": "08:00", "end": "09:40"},
+    {"id": "math", "title": "高等数学", "weekdays": [1, 3], "start": "10:00", "end": "11:40"},
+    {"id": "eng", "title": "英语听说", "weekdays": [4], "start": "14:00", "end": "15:40"},
+    {"id": "lab", "title": "物理实验", "weekdays": [5], "start": "09:00", "end": "11:00"}
+  ],
+  "tasks": [
+    {"id": "essay", "title": "英语作文初稿", "deadline": "2026-12-15 12:00", "duration_min": 120, "importance": 3},
+    {"id": "big", "title": "课程大作业报告", "deadline": "2026-12-16 23:55", "duration_min": 760, "importance": 5},
+    {"id": "prob", "title": "概率论作业二", "deadline": "2026-12-16 22:00", "duration_min": 240, "importance": 4},
+    {"id": "lecture", "title": "讲座笔记整理", "deadline": "2026-12-17 23:55", "duration_min": 120, "importance": 3, "splittable": false},
+    {"id": "ds-hw", "title": "数据结构习题", "deadline": "2026-12-18 20:00", "duration_min": 180, "importance": 4},
+    {"id": "club", "title": "社团推送排版", "deadline": "2026-12-14 23:55", "duration_min": 60, "importance": 2},
+    {"id": "read", "title": "读书笔记", "deadline": "2026-12-24 23:55", "duration_min": 180, "importance": 1}
+  ]
+}
