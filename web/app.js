@@ -84,6 +84,116 @@ function readWeekdays(row) {
   return [...row.querySelectorAll(".weekday-toggles button.on")].map((b) => Number(b.dataset.day)).sort((a, b) => a - b);
 }
 
+/* ---------- 固定日程课程表 ---------- */
+
+const TT_COLORS = ["#4a7fb5", "#6b8f5e", "#b58a3c", "#9a6fa8", "#c06b52", "#3f8f8f"];
+
+function minOf(hhmm) {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm || "");
+  if (!match) return null;
+  const total = Number(match[1]) * 60 + Number(match[2]);
+  return total < 1440 ? total : null;
+}
+
+function timetableRange() {
+  const wake = minOf($("habit-wake").value);
+  const bed = minOf($("habit-bed").value);
+  const start = wake === null ? 420 : wake;
+  let end = bed === null ? 1440 : bed;
+  if (end <= start) end = 1440; // 跨午夜或无效就寝时铺满到当日 24:00
+  return [start, end];
+}
+
+function renderTimetable() {
+  const box = $("event-timetable");
+  box.replaceChildren();
+  const [rangeStart, rangeEnd] = timetableRange();
+  const span = rangeEnd - rangeStart;
+  const events = [...$("rows-events").querySelectorAll(".row")].map((row) => ({
+    title: row.querySelector('input[type="text"]').value.trim() || "未命名",
+    weekdays: readWeekdays(row),
+    start: minOf(row.querySelectorAll('input[type="time"]')[0].value),
+    end: minOf(row.querySelectorAll('input[type="time"]')[1].value),
+  }));
+
+  const grid = el("div", { class: "tt-grid" },
+    el("div", { class: "tt-corner" }),
+    ...DAY_LETTERS.map((letter) => el("div", { class: "tt-day", text: letter })),
+  );
+  const gutter = el("div", { class: "tt-gutter" });
+  for (let tick = Math.ceil(rangeStart / 120) * 120; tick < rangeEnd; tick += 120) {
+    gutter.append(el("span", {
+      style: "top:" + (((tick - rangeStart) / span) * 100).toFixed(2) + "%",
+      text: fmtMin(tick),
+    }));
+  }
+  grid.append(gutter);
+
+  const lanesByDay = DAY_LETTERS.map(() => []);
+  events.forEach((ev, index) => {
+    if (ev.start === null || ev.end === null || ev.end <= ev.start) return;
+    const start = Math.max(ev.start, rangeStart);
+    const end = Math.min(ev.end, rangeEnd);
+    if (end <= start) return;
+    for (const day of ev.weekdays) {
+      if (day >= 0 && day < 7) lanesByDay[day].push({ title: ev.title, index, start, end });
+    }
+  });
+
+  let drawn = 0;
+  lanesByDay.forEach((items, day) => {
+    const col = el("div", { class: "tt-col" });
+    items.sort((a, b) => a.start - b.start || a.end - b.end);
+    const laneEnds = [];
+    const placed = items.map((item) => {
+      let lane = laneEnds.findIndex((end) => end <= item.start);
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(item.end);
+      } else {
+        laneEnds[lane] = item.end;
+      }
+      return { ...item, lane };
+    });
+    const laneWidth = 100 / Math.max(laneEnds.length, 1);
+    for (const item of placed) {
+      drawn += 1;
+      const top = ((item.start - rangeStart) / span) * 100;
+      const height = Math.max(((item.end - item.start) / span) * 100, 4.5);
+      const block = el("button", {
+        class: "tt-block" + (height < 8 ? " tiny" : ""),
+        type: "button",
+        style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%;left:" +
+          (item.lane * laneWidth).toFixed(2) + "%;width:" + laneWidth.toFixed(2) + "%;background:" +
+          TT_COLORS[item.index % TT_COLORS.length],
+        title: item.title + " " + fmtMin(item.start) + "–" + fmtMin(item.end) + " · 点击编辑",
+      });
+      block.append(el("span", { text: item.title }));
+      block.addEventListener("click", () => focusEventRow(item.index));
+      col.append(block);
+    }
+    grid.append(col);
+  });
+
+  box.append(grid);
+  if (drawn === 0) {
+    box.append(el("div", { class: "tt-empty", text: "暂无固定日程，点右上「+ 添加」录入" }));
+  }
+  $("event-editor-summary").textContent = "编辑日程列表（" + events.length + " 条）";
+}
+
+function focusEventRow(index) {
+  $("event-editor").open = true;
+  const row = $("rows-events").querySelectorAll(".row")[index];
+  if (!row) return;
+  document.querySelectorAll("#rows-events .row-focus").forEach((r) => r.classList.remove("row-focus"));
+  row.classList.add("row-focus");
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+  const title = row.querySelector('input[type="text"]');
+  if (title) title.focus({ preventScroll: true });
+  setTimeout(() => row.classList.remove("row-focus"), 1600);
+}
+
 function addEventRow(event) {
   const e = event || { title: "", weekdays: [0], start: "08:00", end: "09:30" };
   const row = el("div", { class: "row" });
@@ -155,6 +265,7 @@ function renderInputs(state) {
   state.tasks.forEach(addTaskRow);
   (state.habits.meals || []).forEach(addMealRow);
   (state.habits.optional_habits || []).forEach(addOptionalRow);
+  renderTimetable();
   const hasData = state.events.length > 0 || state.tasks.length > 0;
   $("empty-hint").hidden = hasData || currentPlan !== null;
 }
@@ -399,9 +510,19 @@ async function init() {
   $("start-date").value = today.toISOString().slice(0, 10);
   $("btn-example").addEventListener("click", loadExample);
   $("btn-plan").addEventListener("click", generate);
-  $("add-event").addEventListener("click", () => addEventRow());
+  $("add-event").addEventListener("click", () => {
+    $("event-editor").open = true;
+    addEventRow();
+    renderTimetable();
+  });
   $("add-task").addEventListener("click", () => addTaskRow());
   $("add-optional").addEventListener("click", () => addOptionalRow());
+  $("rows-events").addEventListener("input", renderTimetable);
+  $("rows-events").addEventListener("click", (e) => {
+    if (e.target.closest(".del") || e.target.closest(".weekday-toggles button")) renderTimetable();
+  });
+  $("habit-wake").addEventListener("change", renderTimetable);
+  $("habit-bed").addEventListener("change", renderTimetable);
 
   const res = await api("GET", "/api/state");
   if (res.ok) {
@@ -431,6 +552,7 @@ async function init() {
     }
     if (params.get("err") === "1") {
       $("habit-wake").value = "09:00";
+      renderTimetable();
       await generate();
     }
     if (params.get("view") === "tasks") {
