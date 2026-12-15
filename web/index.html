@@ -47,8 +47,20 @@
       <section class="card">
         <div class="card-head"><h2>作息习惯</h2></div>
         <div class="habit-basic">
-          <label>起床 <input type="time" id="habit-wake" step="300"></label>
-          <label>就寝 <input type="time" id="habit-bed" step="300"></label>
+          <label>起床
+            <span class="time-pair" id="habit-wake">
+              <input type="number" class="t-h" min="0" max="23" step="1" placeholder="时" aria-label="起床时">
+              <span class="colon">:</span>
+              <input type="number" class="t-m" min="0" max="59" step="5" placeholder="分" aria-label="起床分">
+            </span>
+          </label>
+          <label>就寝
+            <span class="time-pair" id="habit-bed">
+              <input type="number" class="t-h" min="0" max="23" step="1" placeholder="时" aria-label="就寝时">
+              <span class="colon">:</span>
+              <input type="number" class="t-m" min="0" max="59" step="5" placeholder="分" aria-label="就寝分">
+            </span>
+          </label>
         </div>
         <div class="subhead">三餐</div>
         <div class="rows" id="rows-meals"></div>

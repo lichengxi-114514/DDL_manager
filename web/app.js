@@ -84,6 +84,83 @@ function readWeekdays(row) {
   return [...row.querySelectorAll(".weekday-toggles button.on")].map((b) => Number(b.dataset.day)).sort((a, b) => a - b);
 }
 
+/* ---------- 时间输入（时 / 分 两个数值框） ---------- */
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function splitHHMM(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value || "");
+  return match ? [match[1], match[2]] : ["", ""];
+}
+
+function clampOnChange(input, max) {
+  input.addEventListener("change", () => {
+    const raw = input.value.trim();
+    if (raw === "") return;
+    let n = Math.trunc(Number(raw));
+    if (!Number.isFinite(n)) { input.value = ""; }
+    else {
+      if (n < 0) n = 0;
+      if (n > max) n = max;
+      input.value = String(n);
+    }
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function timePair(value) {
+  const [hh, mm] = splitHHMM(value);
+  const hour = el("input", { type: "number", class: "t-h", min: "0", max: "23", step: "1", placeholder: "时", "aria-label": "时", value: hh });
+  const minute = el("input", { type: "number", class: "t-m", min: "0", max: "59", step: "5", placeholder: "分", "aria-label": "分", value: mm });
+  clampOnChange(hour, 23);
+  clampOnChange(minute, 59);
+  return el("span", { class: "time-pair" }, hour, el("span", { class: "colon", text: ":" }), minute);
+}
+
+function setTimePair(wrap, value) {
+  const [hh, mm] = splitHHMM(value);
+  wrap.querySelector(".t-h").value = hh;
+  wrap.querySelector(".t-m").value = mm;
+}
+
+function readTimePair(wrap) {
+  const h = wrap.querySelector(".t-h").value.trim();
+  const m = wrap.querySelector(".t-m").value.trim();
+  if (h === "" || m === "") return "";
+  const hh = Number(h);
+  const mm = Number(m);
+  if (!Number.isInteger(hh) || !Number.isInteger(mm)) return "";
+  return pad2(hh) + ":" + pad2(mm);
+}
+
+function trashButton() {
+  const ns = "http://www.w3.org/2000/svg";
+  const btn = el("button", { class: "del", type: "button", title: "删除", "aria-label": "删除" });
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of [
+    "M3 6h18",
+    "M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2",
+    "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6",
+    "M10 11v6",
+    "M14 11v6",
+  ]) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  btn.append(svg);
+  return btn;
+}
+
 /* ---------- 固定日程课程表 ---------- */
 
 const TT_COLORS = ["#4a7fb5", "#6b8f5e", "#b58a3c", "#9a6fa8", "#c06b52", "#3f8f8f"];
@@ -96,8 +173,8 @@ function minOf(hhmm) {
 }
 
 function timetableRange() {
-  const wake = minOf($("habit-wake").value);
-  const bed = minOf($("habit-bed").value);
+  const wake = minOf(readTimePair($("habit-wake")));
+  const bed = minOf(readTimePair($("habit-bed")));
   const start = wake === null ? 420 : wake;
   let end = bed === null ? 1440 : bed;
   if (end <= start) end = 1440; // 跨午夜或无效就寝时铺满到当日 24:00
@@ -109,12 +186,15 @@ function renderTimetable() {
   box.replaceChildren();
   const [rangeStart, rangeEnd] = timetableRange();
   const span = rangeEnd - rangeStart;
-  const events = [...$("rows-events").querySelectorAll(".row")].map((row) => ({
-    title: row.querySelector('input[type="text"]').value.trim() || "未命名",
-    weekdays: readWeekdays(row),
-    start: minOf(row.querySelectorAll('input[type="time"]')[0].value),
-    end: minOf(row.querySelectorAll('input[type="time"]')[1].value),
-  }));
+  const events = [...$("rows-events").querySelectorAll(".row")].map((row) => {
+    const pairs = row.querySelectorAll(".time-pair");
+    return {
+      title: row.querySelector('input[type="text"]').value.trim() || "未命名",
+      weekdays: readWeekdays(row),
+      start: minOf(readTimePair(pairs[0])),
+      end: minOf(readTimePair(pairs[1])),
+    };
+  });
 
   const grid = el("div", { class: "tt-grid" },
     el("div", { class: "tt-corner" }),
@@ -199,11 +279,13 @@ function addEventRow(event) {
   const row = el("div", { class: "row" });
   const title = el("input", { type: "text", placeholder: "日程名称", value: e.title });
   const days = makeWeekdayToggles(e.weekdays);
-  const start = el("input", { type: "time", step: "300", value: e.start });
-  const end = el("input", { type: "time", step: "300", value: e.end });
-  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  const start = timePair(e.start);
+  const end = timePair(e.end);
+  const del = trashButton();
   del.addEventListener("click", () => row.remove());
-  row.append(title, days, start, end, del);
+  const top = el("div", { class: "row-line" }, title, del);
+  const bottom = el("div", { class: "row-line" }, days, start, end);
+  row.append(top, bottom);
   $("rows-events").append(row);
 }
 
@@ -211,8 +293,9 @@ function addTaskRow(task) {
   const t = task || { title: "", deadline: "", duration_min: 60, importance: 3, splittable: true };
   const row = el("div", { class: "row" });
   const title = el("input", { type: "text", placeholder: "任务名称", value: t.title });
-  const deadline = el("input", { type: "datetime-local", step: "300", value: t.deadline ? t.deadline.replace(" ", "T") : "" });
-  const duration = el("input", { type: "number", min: "5", step: "5", value: String(t.duration_min), title: "预计时长（分钟）" });
+  const deadlineDate = el("input", { type: "date", class: "t-date", value: t.deadline ? t.deadline.slice(0, 10) : "" });
+  const deadlineTime = timePair(t.deadline ? t.deadline.slice(11, 16) : "");
+  const duration = el("input", { type: "number", class: "dur", min: "5", step: "5", value: String(t.duration_min), title: "预计时长（分钟）" });
   const importance = el("select", { title: "重要性 1–5" });
   for (let i = 5; i >= 1; i--) {
     const opt = el("option", { value: String(i), text: "★" + i });
@@ -223,9 +306,9 @@ function addTaskRow(task) {
   const split = el("input", { type: "checkbox" });
   split.checked = t.splittable !== false;
   splitLabel.append(split, document.createTextNode("可拆分"));
-  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  const del = trashButton();
   del.addEventListener("click", () => row.remove());
-  row.append(title, deadline, duration, importance, splitLabel, del);
+  row.append(title, deadlineDate, deadlineTime, duration, importance, splitLabel, del);
   $("rows-tasks").append(row);
 }
 
@@ -233,8 +316,8 @@ function addMealRow(meal, index) {
   const m = meal || { name: "", start: "12:00", end: "13:00" };
   const row = el("div", { class: "row", "data-meal": String(index) });
   const name = el("input", { type: "text", placeholder: "餐名", value: m.name });
-  const start = el("input", { type: "time", step: "300", value: m.start });
-  const end = el("input", { type: "time", step: "300", value: m.end });
+  const start = timePair(m.start);
+  const end = timePair(m.end);
   row.append(name, start, end);
   $("rows-meals").append(row);
 }
@@ -243,9 +326,9 @@ function addOptionalRow(habit) {
   const h = habit || { name: "", start: "18:00", end: "19:00" };
   const row = el("div", { class: "row" });
   const name = el("input", { type: "text", placeholder: "习惯名称", value: h.name });
-  const start = el("input", { type: "time", step: "300", value: h.start });
-  const end = el("input", { type: "time", step: "300", value: h.end });
-  const del = el("button", { class: "del", type: "button", title: "删除", text: "×" });
+  const start = timePair(h.start);
+  const end = timePair(h.end);
+  const del = trashButton();
   del.addEventListener("click", () => row.remove());
   row.append(name, start, end, del);
   $("rows-optional").append(row);
@@ -259,8 +342,8 @@ function clearRows() {
 
 function renderInputs(state) {
   clearRows();
-  $("habit-wake").value = state.habits.wake;
-  $("habit-bed").value = state.habits.bed;
+  setTimePair($("habit-wake"), state.habits.wake);
+  setTimePair($("habit-bed"), state.habits.bed);
   state.events.forEach(addEventRow);
   state.tasks.forEach(addTaskRow);
   (state.habits.meals || []).forEach(addMealRow);
@@ -273,35 +356,48 @@ function renderInputs(state) {
 /* ---------- 输入收集 ---------- */
 
 function collectState() {
-  const events = [...$("rows-events").querySelectorAll(".row")].map((row, i) => ({
-    id: "ev" + (i + 1),
-    title: row.querySelector('input[type="text"]').value.trim(),
-    weekdays: readWeekdays(row),
-    start: row.querySelectorAll('input[type="time"]')[0].value,
-    end: row.querySelectorAll('input[type="time"]')[1].value,
-  }));
-  const tasks = [...$("rows-tasks").querySelectorAll(".row")].map((row, i) => ({
-    id: "t" + (i + 1),
-    title: row.querySelector('input[type="text"]').value.trim(),
-    deadline: (row.querySelector('input[type="datetime-local"]').value || "").replace("T", " "),
-    duration_min: Number(row.querySelector('input[type="number"]').value),
-    importance: Number(row.querySelector("select").value),
-    splittable: row.querySelector('input[type="checkbox"]').checked,
-  }));
-  const meals = [...$("rows-meals").querySelectorAll(".row")].map((row) => ({
-    name: row.querySelector('input[type="text"]').value.trim(),
-    start: row.querySelectorAll('input[type="time"]')[0].value,
-    end: row.querySelectorAll('input[type="time"]')[1].value,
-  }));
-  const optional = [...$("rows-optional").querySelectorAll(".row")].map((row) => ({
-    name: row.querySelector('input[type="text"]').value.trim(),
-    start: row.querySelectorAll('input[type="time"]')[0].value,
-    end: row.querySelectorAll('input[type="time"]')[1].value,
-  }));
+  const events = [...$("rows-events").querySelectorAll(".row")].map((row, i) => {
+    const pairs = row.querySelectorAll(".time-pair");
+    return {
+      id: "ev" + (i + 1),
+      title: row.querySelector('input[type="text"]').value.trim(),
+      weekdays: readWeekdays(row),
+      start: readTimePair(pairs[0]),
+      end: readTimePair(pairs[1]),
+    };
+  });
+  const tasks = [...$("rows-tasks").querySelectorAll(".row")].map((row, i) => {
+    const date = row.querySelector(".t-date").value;
+    const time = readTimePair(row.querySelector(".time-pair"));
+    return {
+      id: "t" + (i + 1),
+      title: row.querySelector('input[type="text"]').value.trim(),
+      deadline: date && time ? date + " " + time : "",
+      duration_min: Number(row.querySelector("input.dur").value),
+      importance: Number(row.querySelector("select").value),
+      splittable: row.querySelector('input[type="checkbox"]').checked,
+    };
+  });
+  const meals = [...$("rows-meals").querySelectorAll(".row")].map((row) => {
+    const pairs = row.querySelectorAll(".time-pair");
+    return {
+      name: row.querySelector('input[type="text"]').value.trim(),
+      start: readTimePair(pairs[0]),
+      end: readTimePair(pairs[1]),
+    };
+  });
+  const optional = [...$("rows-optional").querySelectorAll(".row")].map((row) => {
+    const pairs = row.querySelectorAll(".time-pair");
+    return {
+      name: row.querySelector('input[type="text"]').value.trim(),
+      start: readTimePair(pairs[0]),
+      end: readTimePair(pairs[1]),
+    };
+  });
   return {
     habits: {
-      wake: $("habit-wake").value,
-      bed: $("habit-bed").value,
+      wake: readTimePair($("habit-wake")),
+      bed: readTimePair($("habit-bed")),
       meals,
       optional_habits: optional,
     },
@@ -521,6 +617,10 @@ async function init() {
   $("rows-events").addEventListener("click", (e) => {
     if (e.target.closest(".del") || e.target.closest(".weekday-toggles button")) renderTimetable();
   });
+  for (const id of ["habit-wake", "habit-bed"]) {
+    clampOnChange($(id).querySelector(".t-h"), 23);
+    clampOnChange($(id).querySelector(".t-m"), 59);
+  }
   $("habit-wake").addEventListener("change", renderTimetable);
   $("habit-bed").addEventListener("change", renderTimetable);
 
@@ -551,7 +651,7 @@ async function init() {
       }
     }
     if (params.get("err") === "1") {
-      $("habit-wake").value = "09:00";
+      $("habit-wake").querySelector(".t-h").value = "09";
       renderTimetable();
       await generate();
     }

@@ -108,8 +108,9 @@ button.mini:hover {
 /* ---------- 输入行 ---------- */
 .rows { display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.row input[type="text"], .row input[type="number"], .row input[type="time"],
-.row input[type="datetime-local"], .row select {
+.row-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.row input[type="text"], .row input[type="number"], .row input[type="date"],
+.row select {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 4px 6px;
@@ -124,18 +125,60 @@ button.mini:hover {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(47, 111, 179, 0.18);
 }
-.row input[type="text"] { flex: 1 1 120px; min-width: 90px; }
-.row input[type="number"] { width: 72px; }
+.row input[type="text"] { flex: 1 1 70px; min-width: 64px; }
+.row input.dur { width: 64px; }
+.row input.t-date { width: 122px; }
 .row select { width: 64px; }
 .row .del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;          /* 始终贴到行尾 */
   border: none;
   background: transparent;
-  color: #a0a7b1;
-  font-size: 15px;
-  padding: 2px 6px;
+  color: #c0392b;
+  padding: 3px;
+  border-radius: 6px;
+  line-height: 1;
 }
-.row .del:hover { color: var(--danger); background: #fdecea; border-radius: 50%; transform: scale(1.2) rotate(90deg); }
+.row .del svg { display: block; pointer-events: none; }
+.row .del:hover {
+  color: #fff;
+  background: #c0392b;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(179, 57, 47, 0.4);
+}
+.row .del:active { box-shadow: 0 1px 3px rgba(179, 57, 47, 0.4); }
 .row .splittable { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 3px; }
+
+/* ---------- 时 / 分 两个数值框 ---------- */
+.time-pair { display: inline-flex; align-items: center; gap: 1px; }
+.time-pair .colon { color: var(--muted); font-size: 13px; line-height: 1; }
+.time-pair input.t-h,
+.time-pair input.t-m {
+  width: 28px;
+  padding: 4px 0;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.time-pair input.t-h::-webkit-outer-spin-button,
+.time-pair input.t-h::-webkit-inner-spin-button,
+.time-pair input.t-m::-webkit-outer-spin-button,
+.time-pair input.t-m::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.row .time-pair input:focus,
+.habit-basic .time-pair input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(47, 111, 179, 0.18);
+}
 
 .weekday-toggles { display: flex; gap: 2px; }
 .weekday-toggles button {
