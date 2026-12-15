@@ -81,7 +81,7 @@ button.mini:hover {
 /* ---------- 布局 ---------- */
 .layout {
   display: grid;
-  grid-template-columns: 430px minmax(0, 1fr);
+  grid-template-columns: 460px minmax(0, 1fr);
   gap: 16px;
   padding: 16px 20px 40px;
   align-items: start;
@@ -212,13 +212,13 @@ button.mini:hover {
 .timetable { margin-bottom: 6px; }
 .tt-grid {
   display: grid;
-  grid-template-columns: 32px repeat(7, minmax(0, 1fr));
-  grid-template-rows: 16px 200px;
+  grid-template-columns: 34px repeat(7, minmax(0, 1fr));
+  grid-template-rows: 18px 400px;
   column-gap: 2px;
   row-gap: 2px;
 }
-.tt-day { text-align: center; font-size: 11px; color: var(--muted); line-height: 16px; }
-.tt-gutter { position: relative; font-size: 9px; color: #9aa4ae; }
+.tt-day { text-align: center; font-size: 12px; color: var(--muted); line-height: 18px; }
+.tt-gutter { position: relative; font-size: 10px; color: #8a94a0; }
 .tt-gutter span { position: absolute; right: 2px; transform: translateY(-50%); white-space: nowrap; }
 .tt-col {
   position: relative;
@@ -227,21 +227,46 @@ button.mini:hover {
   border-radius: 4px;
   overflow: hidden;
 }
+.tt-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(90, 100, 112, 0.22);
+  pointer-events: none;
+}
 .tt-block {
   position: absolute;
-  padding: 1px 2px;
+  padding: 2px 3px;
   border: none;
   border-radius: 3px;
   color: #fff;
-  font-size: 9.5px;
-  line-height: 1.2;
+  font-size: 10px;
+  line-height: 1.25;
   text-align: left;
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
-.tt-block span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-.tt-block.tiny { min-height: 5px; padding: 0; }
+.tt-block .tt-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tt-block .tt-time {
+  display: none;
+  font-size: 8.5px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.tt-block.tall .tt-title { white-space: normal; word-break: break-all; max-height: 2.5em; }
+.tt-block.time .tt-time,
+.tt-block.tall .tt-time { display: block; }
+.tt-block.tiny { padding: 0; }
 .tt-block.tiny span { display: none; }
 .tt-block:hover {
   z-index: 3;
@@ -505,7 +530,7 @@ button.mini:hover {
 .task-row .detail { color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1500px) {
-  .layout { grid-template-columns: 380px minmax(0, 1fr); }
+  .layout { grid-template-columns: 400px minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 1100px) {

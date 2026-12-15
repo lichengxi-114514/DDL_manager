@@ -88,6 +88,8 @@ function readWeekdays(row) {
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 
+function shortHM(min) { return Math.floor(min / 60) + ":" + pad2(min % 60); }
+
 function splitHHMM(value) {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value || "");
   return match ? [match[1], match[2]] : ["", ""];
@@ -164,6 +166,7 @@ function trashButton() {
 /* ---------- 固定日程课程表 ---------- */
 
 const TT_COLORS = ["#4a7fb5", "#6b8f5e", "#b58a3c", "#9a6fa8", "#c06b52", "#3f8f8f"];
+const TT_HEIGHT = 400;
 
 function minOf(hhmm) {
   const match = /^(\d{2}):(\d{2})$/.exec(hhmm || "");
@@ -200,8 +203,10 @@ function renderTimetable() {
     el("div", { class: "tt-corner" }),
     ...DAY_LETTERS.map((letter) => el("div", { class: "tt-day", text: letter })),
   );
+  const ticks = [];
+  for (let tick = Math.ceil(rangeStart / 120) * 120; tick < rangeEnd; tick += 120) ticks.push(tick);
   const gutter = el("div", { class: "tt-gutter" });
-  for (let tick = Math.ceil(rangeStart / 120) * 120; tick < rangeEnd; tick += 120) {
+  for (const tick of ticks) {
     gutter.append(el("span", {
       style: "top:" + (((tick - rangeStart) / span) * 100).toFixed(2) + "%",
       text: fmtMin(tick),
@@ -223,6 +228,12 @@ function renderTimetable() {
   let drawn = 0;
   lanesByDay.forEach((items, day) => {
     const col = el("div", { class: "tt-col" });
+    for (const tick of ticks) {
+      col.append(el("div", {
+        class: "tt-line",
+        style: "top:" + (((tick - rangeStart) / span) * 100).toFixed(2) + "%",
+      }));
+    }
     items.sort((a, b) => a.start - b.start || a.end - b.end);
     const laneEnds = [];
     const placed = items.map((item) => {
@@ -239,16 +250,22 @@ function renderTimetable() {
     for (const item of placed) {
       drawn += 1;
       const top = ((item.start - rangeStart) / span) * 100;
-      const height = Math.max(((item.end - item.start) / span) * 100, 4.5);
+      const height = Math.max(((item.end - item.start) / span) * 100, (10 / TT_HEIGHT) * 100);
+      const heightPx = (height / 100) * TT_HEIGHT;
+      let sizeClass = "";
+      if (heightPx < 16) sizeClass = " tiny";
+      else if (heightPx >= 39) sizeClass = " tall";
+      else if (heightPx >= 30) sizeClass = " time";
       const block = el("button", {
-        class: "tt-block" + (height < 8 ? " tiny" : ""),
+        class: "tt-block" + sizeClass,
         type: "button",
         style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%;left:" +
           (item.lane * laneWidth).toFixed(2) + "%;width:" + laneWidth.toFixed(2) + "%;background:" +
           TT_COLORS[item.index % TT_COLORS.length],
         title: item.title + " " + fmtMin(item.start) + "–" + fmtMin(item.end) + " · 点击编辑",
       });
-      block.append(el("span", { text: item.title }));
+      block.append(el("span", { class: "tt-title", text: item.title }));
+      block.append(el("span", { class: "tt-time", text: shortHM(item.start) + "-" + shortHM(item.end) }));
       block.addEventListener("click", () => focusEventRow(item.index));
       col.append(block);
     }
@@ -308,7 +325,9 @@ function addTaskRow(task) {
   splitLabel.append(split, document.createTextNode("可拆分"));
   const del = trashButton();
   del.addEventListener("click", () => row.remove());
-  row.append(title, deadlineDate, deadlineTime, duration, importance, splitLabel, del);
+  const top = el("div", { class: "row-line" }, title, deadlineDate, deadlineTime, duration);
+  const bottom = el("div", { class: "row-line" }, importance, splitLabel, del);
+  row.append(top, bottom);
   $("rows-tasks").append(row);
 }
 
