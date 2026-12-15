@@ -9,15 +9,26 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>DDL_manager</h1>
-      <span class="subtitle">分档时间规划平台 · 本地单用户</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="m9 15 2.2 2.2L15.5 13"/></svg>
+      </span>
+      <span class="brand-text">
+        <h1>DDL_manager</h1>
+        <span class="subtitle">分档时间规划平台 · 本地单用户</span>
+      </span>
     </div>
     <div class="topbar-actions">
       <label class="inline-field">规划起始日期
         <input type="date" id="start-date">
       </label>
-      <button id="btn-example" class="ghost" type="button">载入示例</button>
-      <button id="btn-plan" class="primary" type="button">生成计划</button>
+      <button id="btn-example" class="ghost" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+        载入示例
+      </button>
+      <button id="btn-plan" class="primary" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        生成计划
+      </button>
     </div>
   </header>
   <div id="global-error" class="global-error" hidden></div>
@@ -26,7 +37,7 @@
     <aside class="inputs">
       <section class="card">
         <div class="card-head">
-          <h2>固定日程</h2>
+          <h2><span class="card-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg></span>固定日程</h2>
           <button class="mini" id="add-event" type="button">+ 添加</button>
         </div>
         <div id="event-timetable" class="timetable"></div>
@@ -38,14 +49,14 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>DDL 任务</h2>
+          <h2><span class="card-icon amber" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5"/><path d="m3.5 12 1.5 1.5L7.5 11"/><path d="m3.5 18 1.5 1.5L7.5 17"/></svg></span>DDL 任务</h2>
           <button class="mini" id="add-task" type="button">+ 添加</button>
         </div>
         <div class="rows" id="rows-tasks"></div>
       </section>
 
       <section class="card">
-        <div class="card-head"><h2>作息习惯</h2></div>
+        <div class="card-head"><h2><span class="card-icon green" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg></span>作息习惯</h2></div>
         <div class="habit-basic">
           <label>起床
             <span class="time-pair" id="habit-wake">
@@ -91,7 +102,7 @@
       </div>
       <div class="days" id="days"></div>
       <section class="task-status" id="task-status" hidden>
-        <h2>任务状态（按重要性排序）</h2>
+        <h2><span class="card-icon violet" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg></span>任务状态<small>按重要性排序</small></h2>
         <div class="rows" id="task-status-list"></div>
       </section>
     </section>

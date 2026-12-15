@@ -165,7 +165,7 @@ function trashButton() {
 
 /* ---------- 固定日程课程表 ---------- */
 
-const TT_COLORS = ["#4a7fb5", "#6b8f5e", "#b58a3c", "#9a6fa8", "#c06b52", "#3f8f8f"];
+const TT_COLORS = ["#5b7cfa", "#3d9970", "#c98a2b", "#9b74f0", "#e26a5a", "#3a9bc4"];
 const TT_HEIGHT = 400;
 
 function minOf(hhmm) {
@@ -260,7 +260,7 @@ function renderTimetable() {
         class: "tt-block" + sizeClass,
         type: "button",
         style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%;left:" +
-          (item.lane * laneWidth).toFixed(2) + "%;width:" + laneWidth.toFixed(2) + "%;background:" +
+          (item.lane * laneWidth).toFixed(2) + "%;width:" + laneWidth.toFixed(2) + "%;--tt-color:" +
           TT_COLORS[item.index % TT_COLORS.length],
         title: item.title + " " + fmtMin(item.start) + "–" + fmtMin(item.end) + " · 点击编辑",
       });
@@ -454,7 +454,7 @@ function renderWarnings(tier) {
     }));
   }
   for (const w of tier.warnings || []) {
-    box.append(el("div", { class: "warn-banner", text: "⚠ " + w.message }));
+    box.append(el("div", { class: "warn-banner", text: w.message }));
   }
   box.hidden = false;
 }
