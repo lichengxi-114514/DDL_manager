@@ -165,7 +165,7 @@ function trashButton() {
 
 /* ---------- 固定日程课程表 ---------- */
 
-const TT_COLORS = ["#6b82b8", "#5f9179", "#a9854f", "#8d7fb0", "#b47b70", "#5e8fa3"];
+const TT_COLORS = ["#7d95cf", "#6ca88b", "#c39a5f", "#a091c9", "#cc8e82", "#6fa6bd"];
 const TT_HEIGHT = 640;
 
 function minOf(hhmm) {
