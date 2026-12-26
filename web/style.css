@@ -45,7 +45,7 @@ body {
     radial-gradient(820px 360px at -60px 280px, rgba(110, 142, 158, 0.08), transparent 70%),
     var(--bg);
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -67,9 +67,9 @@ body {
 }
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -80,19 +80,19 @@ body {
 }
 .brand-mark svg { display: block; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: #1f2536; }
-.subtitle { color: var(--muted); font-size: 10.5px; letter-spacing: 0.03em; margin-top: 2px; }
+.brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #1f2536; }
+.subtitle { color: var(--muted); font-size: 12.5px; letter-spacing: 0.03em; margin-top: 2px; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .inline-field {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px 5px 12px;
+  padding: 6px 12px 6px 14px;
   border: 1px solid rgba(110, 122, 150, 0.16);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.55);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 .inline-field:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, 0.85); }
@@ -102,7 +102,7 @@ body {
   background: transparent;
   padding: 2px 0;
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--text);
   outline: none;
   font-variant-numeric: tabular-nums;
@@ -112,10 +112,10 @@ body {
 button {
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: 10px;
+  font-size: 14.5px;
   font-weight: 600;
-  padding: 7px 14px;
+  padding: 8px 16px;
   font-family: inherit;
   display: inline-flex;
   align-items: center;
@@ -173,10 +173,10 @@ button.mini {
   background: rgba(95, 111, 166, 0.09);
   color: var(--accent-strong);
   border-color: rgba(95, 111, 166, 0.14);
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 5px 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 9px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 button.mini:hover {
@@ -190,7 +190,7 @@ button.mini:hover {
 /* ---------- 布局 ---------- */
 .layout {
   display: grid;
-  grid-template-columns: 460px minmax(0, 1fr);
+  grid-template-columns: 500px minmax(0, 1fr);
   gap: 20px;
   padding: 20px 24px 48px;
   align-items: start;
@@ -204,7 +204,7 @@ button.mini:hover {
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  padding: 16px 16px 18px;
+  padding: 18px 18px 20px;
   min-width: 0;
   box-shadow: 0 0 0 1px rgba(105, 118, 148, 0.1), var(--shadow-card);
 }
@@ -217,19 +217,19 @@ button.mini:hover {
 }
 .card-head h2 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 650;
   letter-spacing: 0.01em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--text);
 }
-.card-head h2 small { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+.card-head h2 small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
 .card-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -241,22 +241,22 @@ button.mini:hover {
 .card-icon.amber { background: rgba(184, 135, 63, 0.14); color: #9c7233; }
 .card-icon.violet { background: rgba(128, 110, 170, 0.13); color: #6f5f96; }
 .card-head.small { margin-top: 14px; margin-bottom: 8px; }
-.card-head h3 { margin: 0; font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
-.subhead { font-size: 12px; color: var(--muted); margin: 12px 0 7px; font-weight: 600; letter-spacing: 0.02em; }
+.card-head h3 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
+.subhead { font-size: 14px; color: var(--muted); margin: 14px 0 8px; font-weight: 600; letter-spacing: 0.02em; }
 
 /* ---------- 输入行 ---------- */
-.rows { display: flex; flex-direction: column; gap: 10px; }
+.rows { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .row-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
 .row input[type="text"],
 .row input[type="number"],
 .row input[type="date"],
 .row select {
-  height: 32px;
+  height: 36px;
   border: 1px solid rgba(118, 130, 158, 0.14);
-  border-radius: 8px;
-  padding: 0 8px;
-  font-size: 13px;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 14.5px;
   font-family: inherit;
   color: var(--text);
   background: rgba(118, 130, 158, 0.08);
@@ -271,22 +271,22 @@ button.mini:hover {
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 .row input[type="text"] { flex: 1 1 70px; min-width: 64px; }
-.row input.dur { width: 64px; }
-.row input.t-date { width: 122px; }
-.row select { width: 64px; }
-.row input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
+.row input.dur { width: 72px; }
+.row input.t-date { width: 134px; }
+.row select { width: 72px; }
+.row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .row .del {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-left: auto;          /* 始终贴到行尾 */
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--danger);
-  border-radius: 8px;
+  border-radius: 9px;
   line-height: 1;
   flex: none;
 }
@@ -298,20 +298,20 @@ button.mini:hover {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 14px -6px rgba(184, 99, 102, 0.5);
 }
 .row .del:active { box-shadow: 0 2px 5px -2px rgba(184, 99, 102, 0.45); }
-.row .splittable { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; font-weight: 500; }
+.row .splittable { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; font-weight: 500; }
 
 /* ---------- 时 / 分 两个数值框 ---------- */
 .time-pair { display: inline-flex; align-items: center; gap: 1px; }
-.time-pair .colon { color: var(--muted-2); font-size: 13px; line-height: 1; margin: 0 1px; }
+.time-pair .colon { color: var(--muted-2); font-size: 14.5px; line-height: 1; margin: 0 1px; }
 .time-pair input.t-h,
 .time-pair input.t-m {
-  width: 28px;
-  height: 32px;
+  width: 32px;
+  height: 36px;
   padding: 0;
   text-align: center;
   border: 1px solid rgba(118, 130, 158, 0.14);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 9px;
+  font-size: 14.5px;
   font-family: inherit;
   color: var(--text);
   background: rgba(118, 130, 158, 0.08);
@@ -335,15 +335,15 @@ button.mini:hover {
 }
 
 /* ---------- 星期开关 ---------- */
-.weekday-toggles { display: flex; gap: 3px; }
+.weekday-toggles { display: flex; gap: 4px; }
 .weekday-toggles button {
-  width: 23px;
-  height: 23px;
+  width: 27px;
+  height: 27px;
   padding: 0;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   border: 1px solid rgba(110, 122, 150, 0.18);
-  border-radius: 6px;
+  border-radius: 7px;
   background: rgba(255, 255, 255, 0.6);
   color: var(--muted);
 }
@@ -366,26 +366,26 @@ button.mini:hover {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 5px 10px -4px rgba(75, 90, 140, 0.55);
 }
 
-.habit-basic { display: flex; gap: 16px; flex-wrap: wrap; }
-.habit-basic label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-soft); font-weight: 500; }
+.habit-basic { display: flex; gap: 18px; flex-wrap: wrap; }
+.habit-basic label { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--text-soft); font-weight: 500; }
 
 /* ---------- 固定日程课程表 ---------- */
 .timetable { margin-bottom: 8px; }
 .tt-grid {
   display: grid;
-  grid-template-columns: 36px repeat(7, minmax(0, 1fr));
-  grid-template-rows: 20px 400px;
-  column-gap: 3px;
-  row-gap: 3px;
+  grid-template-columns: 40px repeat(7, minmax(0, 1fr));
+  grid-template-rows: 22px 640px;
+  column-gap: 4px;
+  row-gap: 4px;
 }
-.tt-day { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); line-height: 20px; }
-.tt-gutter { position: relative; font-size: 10px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.tt-day { text-align: center; font-size: 13.5px; font-weight: 600; color: var(--muted); line-height: 22px; }
+.tt-gutter { position: relative; font-size: 11.5px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
 .tt-gutter span { position: absolute; right: 2px; transform: translateY(-50%); white-space: nowrap; }
 .tt-col {
   position: relative;
   background: rgba(118, 130, 158, 0.07);
   border: 1px solid rgba(118, 130, 158, 0.1);
-  border-radius: 8px;
+  border-radius: 9px;
   overflow: hidden;
 }
 .tt-line {
@@ -398,11 +398,11 @@ button.mini:hover {
 .tt-block {
   display: block;
   position: absolute;
-  padding: 2px 3px;
+  padding: 2px 2px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
   text-align: left;
@@ -424,9 +424,9 @@ button.mini:hover {
 }
 .tt-block .tt-time {
   display: none;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 500;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.4px;
   opacity: 0.92;
   white-space: nowrap;
   overflow: hidden;
@@ -438,15 +438,33 @@ button.mini:hover {
 .tt-block.tall .tt-title { white-space: normal; word-break: break-all; max-height: 2.5em; }
 .tt-block.time .tt-time,
 .tt-block.tall .tt-time { display: block; }
-.tt-block.tiny { padding: 0; }
-.tt-block.tiny span { display: none; }
+/* 重叠分栏后的窄块：收紧内边距与字号，标题换行显示而不是截断，时间让位 */
+.tt-block.narrow { padding: 2px 2px; font-size: 10px; }
+.tt-block.narrow .tt-title { white-space: normal; word-break: break-all; }
+.tt-block.narrow.tall .tt-title { max-height: 4.5em; }
+.tt-block.narrow .tt-time { display: none; }
+/* 三栏及以上重叠：每栏只放得下一个字，标题改为竖排，从上往下读 */
+.tt-block.vtext { padding: 2px 1px; }
+.tt-block.vtext .tt-title {
+  height: 100%;
+  margin: 0 auto;
+  white-space: nowrap;
+  word-break: normal;
+  max-height: none;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+.tt-block.vtext .tt-time { display: none; }
+/* 极短日程（不足 12px 高）：单行小字居中，不再裁切半个字 */
+.tt-block.tiny { padding: 0 3px; font-size: 9px; line-height: 12px; }
+.tt-block.tiny .tt-time { display: none; }
 .tt-block:hover {
   z-index: 3;
   filter: brightness(1.06);
   transform: translateY(-1px) scale(1.04);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 6px 16px -6px rgba(25, 32, 52, 0.32);
 }
-.tt-empty { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
+.tt-empty { margin-top: 10px; font-size: 13.5px; color: var(--muted); text-align: center; }
 
 .event-editor { margin-top: 4px; }
 .event-editor summary {
@@ -454,11 +472,11 @@ button.mini:hover {
   align-items: center;
   gap: 2px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 6px 12px;
+  border-radius: 9px;
   background: rgba(118, 130, 158, 0.09);
   user-select: none;
   list-style: none;
@@ -478,14 +496,14 @@ button.mini:hover {
 /* ---------- 全局错误 ---------- */
 .global-error {
   margin: 14px 24px 0;
-  padding: 12px 16px;
+  padding: 14px 18px;
   border: 1px solid rgba(184, 99, 102, 0.28);
   border-radius: 12px;
   background: rgba(255, 246, 246, 0.75);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #8f4447;
-  font-size: 13px;
+  font-size: 14.5px;
   white-space: pre-wrap;
   box-shadow: 0 10px 24px -18px rgba(143, 68, 71, 0.4);
 }
@@ -502,7 +520,7 @@ button.mini:hover {
   backdrop-filter: blur(10px);
   border: 1px dashed rgba(110, 122, 150, 0.32);
   border-radius: var(--radius);
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
 .tabs {
@@ -518,9 +536,9 @@ button.mini:hover {
   border: none;
   background: transparent;
   color: var(--muted);
-  border-radius: 9px;
-  padding: 6px 22px;
-  font-size: 13.5px;
+  border-radius: 10px;
+  padding: 8px 26px;
+  font-size: 15px;
   font-weight: 600;
   box-shadow: none;
 }
@@ -541,7 +559,7 @@ button.mini:hover {
   box-shadow: 0 2px 4px rgba(25, 32, 52, 0.08), 0 8px 16px -8px rgba(25, 32, 52, 0.24);
 }
 
-.tier-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.tier-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13.5px; }
 .tier-meta .chip {
   display: inline-flex;
   align-items: center;
@@ -549,7 +567,7 @@ button.mini:hover {
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
-  padding: 4px 12px;
+  padding: 5px 14px;
   color: var(--muted);
   box-shadow: 0 0 0 1px rgba(105, 118, 148, 0.12), 0 1px 2px rgba(25, 32, 52, 0.03);
   transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
@@ -566,26 +584,26 @@ button.mini:hover {
 .warn-banner {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 11px;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 12px;
   background: var(--warn-bg);
   border: 1px solid rgba(196, 150, 88, 0.24);
   color: #7e5a2b;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .warn-banner::before {
   content: "!";
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-top: 1px;
   border-radius: 50%;
   background: #c49a5c;
   color: #fff;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -603,7 +621,7 @@ button.mini:hover {
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 16px 18px;
   box-shadow: 0 0 0 1px rgba(105, 118, 148, 0.1), var(--shadow-card);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -625,22 +643,22 @@ button.mini:hover {
   transform: translateY(-2px);
   box-shadow: 0 0 0 1px rgba(95, 111, 166, 0.2), var(--shadow-pop);
 }
-.metric .label { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.01em; }
+.metric .label { font-size: 13.5px; color: var(--muted); font-weight: 500; letter-spacing: 0.01em; }
 .metric .value {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
   margin-top: 4px;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   color: #1f2536;
 }
-.metric .value small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.metric .value small { font-size: 13.5px; color: var(--muted); font-weight: 500; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--muted); align-items: center; padding: 0 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; color: var(--muted); align-items: center; padding: 0 2px; }
 .legend .swatch {
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 4px;
   vertical-align: -1px;
   margin-right: 5px;
@@ -682,19 +700,19 @@ button.mini:hover {
   box-shadow: 0 0 0 1px rgba(95, 111, 166, 0.18), var(--shadow-pop);
 }
 .day-head {
-  padding: 10px 10px 8px;
+  padding: 11px 11px 9px;
   border-bottom: 1px solid rgba(110, 122, 150, 0.1);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.45;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
   border-radius: var(--radius) var(--radius) 0 0;
 }
-.day-head .date { font-weight: 700; font-size: 13px; color: #1f2536; }
+.day-head .date { font-weight: 700; font-size: 14px; color: #1f2536; }
 .day-head .win { color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-head .focus { color: var(--ok); font-weight: 600; }
 .day-track {
   position: relative;
-  height: 400px;
+  height: 460px;
   margin: 8px;
   background: rgba(118, 130, 158, 0.08);
   border-radius: 9px;
@@ -711,7 +729,7 @@ button.mini:hover {
   right: 3px;
   top: -1px;
   transform: translateY(-50%);
-  font-size: 9px;
+  font-size: 10.5px;
   color: var(--muted-2);
   background: #f2f4f8;
   padding: 0 3px;
@@ -721,12 +739,12 @@ button.mini:hover {
   position: absolute;
   left: 2px;
   right: 2px;
-  border-radius: 5px;
+  border-radius: 6px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
   font-weight: 600;
-  padding: 2px 4px;
+  padding: 2px 5px;
   color: #fff;
   cursor: default;
   box-shadow: 0 1px 2px rgba(25, 32, 52, 0.14);
@@ -775,7 +793,7 @@ button.mini:hover {
   color: #444b5c;
   border-radius: 4px;
   padding: 0 3px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   margin-left: 3px;
 }
@@ -787,12 +805,12 @@ button.mini:hover {
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  padding: 16px 16px 10px;
+  padding: 18px 18px 12px;
   box-shadow: 0 0 0 1px rgba(105, 118, 148, 0.1), var(--shadow-card);
 }
 .task-status h2 {
-  margin: 0 0 10px;
-  font-size: 14.5px;
+  margin: 0 0 12px;
+  font-size: 16.5px;
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -803,38 +821,41 @@ button.mini:hover {
 .task-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
+  gap: 12px;
+  padding: 11px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14.5px;
   flex-wrap: wrap;
   border-bottom: 1px solid rgba(110, 122, 150, 0.1);
   transition: background-color 0.18s ease;
 }
 .task-row:hover { background: rgba(95, 111, 166, 0.05); }
 .task-row:last-child { border-bottom: none; }
-.task-row .stars { color: #c9963f; font-size: 12px; min-width: 58px; letter-spacing: 1px; }
-.task-row .title { font-weight: 600; min-width: 130px; color: #1f2536; }
+.task-row .stars { color: #c9963f; font-size: 14px; min-width: 68px; letter-spacing: 1px; }
+.task-row .title { font-weight: 600; min-width: 150px; color: #1f2536; }
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   border-radius: 999px;
-  padding: 2px 10px 2px 8px;
-  font-size: 11.5px;
+  padding: 3px 12px 3px 10px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.6;
 }
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .badge.done { background: rgba(78, 138, 108, 0.13); color: #3f775b; }
 .badge.slide { background: rgba(184, 99, 102, 0.13); color: #a04f53; }
 .badge.excluded { background: rgba(118, 130, 158, 0.13); color: #5e6678; }
 .badge.outside { background: rgba(184, 135, 63, 0.15); color: #8a6528; }
-.task-row .detail { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.task-row .detail { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1500px) {
-  .layout { grid-template-columns: 400px minmax(0, 1fr); }
+  .layout { grid-template-columns: 460px minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, 1fr); }
+  /* 窄屏下收紧课程表：时间轴与列间距各让出一点，保证 4 字标题与时间段不被截断 */
+  .tt-grid { grid-template-columns: 34px repeat(7, minmax(0, 1fr)); column-gap: 3px; }
+  .tt-gutter { font-size: 11px; }
 }
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 1fr; }

@@ -140,8 +140,8 @@ function trashButton() {
   const btn = el("button", { class: "del", type: "button", title: "删除", "aria-label": "删除" });
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "15");
-  svg.setAttribute("height", "15");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
   svg.setAttribute("stroke-width", "2");
@@ -166,7 +166,7 @@ function trashButton() {
 /* ---------- 固定日程课程表 ---------- */
 
 const TT_COLORS = ["#6b82b8", "#5f9179", "#a9854f", "#8d7fb0", "#b47b70", "#5e8fa3"];
-const TT_HEIGHT = 400;
+const TT_HEIGHT = 640;
 
 function minOf(hhmm) {
   const match = /^(\d{2}):(\d{2})$/.exec(hhmm || "");
@@ -246,22 +246,39 @@ function renderTimetable() {
       }
       return { ...item, lane };
     });
-    const laneWidth = 100 / Math.max(laneEnds.length, 1);
+    const laneCount = Math.max(laneEnds.length, 1);
+    // 右侧若没有与之重叠的块，就把宽度延伸过去，避免整列日程被无关的重叠挤窄
+    for (const item of placed) {
+      let reach = laneCount;
+      for (let l = item.lane + 1; l < laneCount; l++) {
+        if (placed.some((o) => o.lane === l && o.start < item.end && o.end > item.start)) {
+          reach = l;
+          break;
+        }
+      }
+      item.laneSpan = reach - item.lane;
+    }
     for (const item of placed) {
       drawn += 1;
       const top = ((item.start - rangeStart) / span) * 100;
-      const height = Math.max(((item.end - item.start) / span) * 100, (10 / TT_HEIGHT) * 100);
-      const heightPx = (height / 100) * TT_HEIGHT;
+      const rawPx = ((item.end - item.start) / span) * TT_HEIGHT;
+      const heightPx = Math.max(rawPx, 12);
+      const height = (heightPx / TT_HEIGHT) * 100;
+      const widthFrac = item.laneSpan / laneCount;
       let sizeClass = "";
-      if (heightPx < 16) sizeClass = " tiny";
-      else if (heightPx >= 39) sizeClass = " tall";
-      else if (heightPx >= 30) sizeClass = " time";
+      if (rawPx < 12) sizeClass = " tiny";
+      else if (heightPx >= 44) sizeClass = " tall";
+      else if (heightPx >= 26) sizeClass = " time";
+      // 分栏后的窄块：两栏用窄体换行，三栏及以上每栏只容得下一个字，改为竖排
+      if (widthFrac < 1 && sizeClass !== " tiny") {
+        sizeClass += widthFrac <= 0.34 ? " vtext" : " narrow";
+      }
       const block = el("button", {
         class: "tt-block" + sizeClass,
         type: "button",
         style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%;left:" +
-          (item.lane * laneWidth).toFixed(2) + "%;width:" + laneWidth.toFixed(2) + "%;--tt-color:" +
-          TT_COLORS[item.index % TT_COLORS.length],
+          ((item.lane / laneCount) * 100).toFixed(2) + "%;width:" + (widthFrac * 100).toFixed(2) +
+          "%;--tt-color:" + TT_COLORS[item.index % TT_COLORS.length],
         title: item.title + " " + fmtMin(item.start) + "–" + fmtMin(item.end) + " · 点击编辑",
       });
       block.append(el("span", { class: "tt-title", text: item.title }));
