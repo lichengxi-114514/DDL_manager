@@ -135,6 +135,22 @@ class ParseStateTest(unittest.TestCase):
         raw["habits"]["meals"] = raw["habits"]["meals"][:2]
         self.assert_field_error(raw, "habits.meals")
 
+    def test_flexible_meals_default_false(self):
+        self.assertFalse(parse_state(empty_state()).habits.flexible_meals)
+        raw = empty_state()
+        raw["habits"].pop("flexible_meals")  # 旧版保存的状态没有该字段
+        self.assertFalse(parse_state(raw).habits.flexible_meals)
+
+    def test_flexible_meals_parsed_true(self):
+        raw = empty_state()
+        raw["habits"]["flexible_meals"] = True
+        self.assertTrue(parse_state(raw).habits.flexible_meals)
+
+    def test_flexible_meals_must_be_bool(self):
+        raw = empty_state()
+        raw["habits"]["flexible_meals"] = "yes"
+        self.assert_field_error(raw, "habits.flexible_meals")
+
     def test_event_count_limit(self):
         events = [make_event(id=f"e{i}") for i in range(MAX_EVENTS + 1)]
         self.assert_field_error(state_with(events=events), "events")

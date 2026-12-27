@@ -91,6 +91,30 @@ class EndToEndPlanTest(ApiTestCase):
         self.assertEqual(plan_resp["plan"]["horizon_days"], 3)
         self.assertEqual(len(plan_resp["plan"]["tiers"][0]["days"]), 3)
 
+    def test_flexible_meals_roundtrip(self):
+        state = self.sample_state()
+        state["habits"]["flexible_meals"] = True
+        state["events"].append(
+            {"id": "lunch-clash", "title": "午间组会", "weekdays": [0], "start": "12:00", "end": "12:45"}
+        )
+        status, put = self.request_json("PUT", "/api/state", state)
+        self.assertEqual(status, 200)
+        self.assertEqual(put, {"ok": True})
+
+        status, plan_resp = self.request_json("POST", "/api/plan", {"start_date": "2026-12-14"})
+        self.assertEqual(status, 200)
+        tier = plan_resp["plan"]["tiers"][1]
+        self.assertTrue(tier["params"]["flexible_meals"])
+        lunch = next(b for b in tier["days"][0]["blocks"] if b["kind"] == "meal" and b["title"] == "午餐")
+        self.assertEqual((lunch["start_min"], lunch["end_min"], lunch["note"]), (765, 825, "推后 45 分钟"))
+
+        bad = self.sample_state()
+        bad["habits"]["flexible_meals"] = "on"
+        status, resp = self.request_json("PUT", "/api/state", bad)
+        self.assertEqual(status, 400)
+        fields = {f["field"] for f in resp["error"]["fields"]}
+        self.assertIn("habits.flexible_meals", fields)
+
 
 class ValidationTest(ApiTestCase):
     def test_invalid_state_rejected(self):

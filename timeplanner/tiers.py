@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from .intervals import segment_free_interval, subtract_intervals
-from .models import State
+from .models import MINUTE_ALIGN, State
 from .optimizer import optimize_placement
 from .scheduler import (
     Chunk,
@@ -19,6 +19,52 @@ from .scheduler import (
 )
 
 SEGMENT_MIN_CHUNK = 30
+FLEX_MEAL_SHIFT_MAX = 60  # 灵活就餐：单餐最大平移幅度（分钟）
+
+MEAL_NOTE_BLOCKED = "无法避让"
+
+
+def _overlaps(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
+    return a_start < b_end and b_start < a_end
+
+
+def resolve_meals(habits, day_events, optional_habits) -> list[dict]:
+    """确定某一天三餐的实际位置（按名义时间顺序）。
+
+    灵活就餐开启时：名义时段与当日固定日程（或该档保留的可选习惯）冲突的餐块，
+    保持时长不变，在 ±FLEX_MEAL_SHIFT_MAX 分钟内寻找最近的无冲突起点
+    （5 分钟步进、等距优先推后），且不得移出 [起床, 当日就寝截止]、不得压到
+    其他餐块；找不到位置则保留原时间并标注「无法避让」。
+    """
+    placements = [{"title": m.name, "start": m.start, "end": m.end, "note": None} for m in habits.meals]
+    if not habits.flexible_meals:
+        return placements
+    base_obstacles = [(e.start, e.end) for e in day_events] + [(h.start, h.end) for h in optional_habits]
+    for i, meal in enumerate(habits.meals):
+        duration = meal.end - meal.start
+        others = [(p["start"], p["end"]) for j, p in enumerate(placements) if j != i]
+        obstacles = base_obstacles + others
+        if not any(_overlaps(meal.start, meal.end, s, e) for s, e in obstacles):
+            continue
+        placed = None
+        for shift in range(MINUTE_ALIGN, FLEX_MEAL_SHIFT_MAX + 1, MINUTE_ALIGN):
+            for candidate in (meal.start + shift, meal.start - shift):  # 等距时优先推后
+                if candidate < habits.wake or candidate + duration > habits.bed_same_day:
+                    continue
+                if any(_overlaps(candidate, candidate + duration, s, e) for s, e in obstacles):
+                    continue
+                placed = (candidate, shift, candidate > meal.start)
+                break
+            if placed:
+                break
+        if placed is None:
+            placements[i]["note"] = MEAL_NOTE_BLOCKED
+            continue
+        start, shift, later = placed
+        placements[i]["start"] = start
+        placements[i]["end"] = start + duration
+        placements[i]["note"] = f"{'推后' if later else '提前'} {shift} 分钟"
+    return placements
 
 
 @dataclass(frozen=True)
@@ -67,14 +113,20 @@ def build_week(state: State, start_date: date, tier: TierParams, days: int = 7):
         window = (origin + habits.wake, origin + habits.bed)
 
         occupied: list[dict] = []
-        for event in state.events:
-            if weekday in event.weekdays:
-                occupied.append({"kind": "event", "title": event.title, "start": event.start, "end": event.end})
-        for meal in habits.meals:
-            occupied.append({"kind": "meal", "title": meal.name, "start": meal.start, "end": meal.end})
-        if tier.optional_habits == "keep":
-            for habit in habits.optional_habits:
-                occupied.append({"kind": "habit", "title": habit.name, "start": habit.start, "end": habit.end})
+        events_today = [event for event in state.events if weekday in event.weekdays]
+        kept_optional = habits.optional_habits if tier.optional_habits == "keep" else ()
+        for event in events_today:
+            occupied.append({"kind": "event", "title": event.title, "start": event.start, "end": event.end})
+        for meal in resolve_meals(habits, events_today, kept_optional):
+            occupied.append({
+                "kind": "meal",
+                "title": meal["title"],
+                "start": meal["start"],
+                "end": meal["end"],
+                "note": meal["note"],
+            })
+        for habit in kept_optional:
+            occupied.append({"kind": "habit", "title": habit.name, "start": habit.start, "end": habit.end})
 
         occupied_global = [(origin + b["start"], origin + b["end"]) for b in occupied]
         free = subtract_intervals(window, occupied_global)
@@ -204,7 +256,7 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
                     "title": b["title"],
                     "start_min": b["start"],
                     "end_min": b["end"],
-                    "note": None,
+                    "note": b.get("note"),
                 }
                 for b in plan.occupied
             ]
@@ -257,6 +309,19 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
                     "message": f"{len(outside)} 个 DDL 超出 7 天窗口，不参与本窗口完成率",
                 }
             )
+        blocked_meals = sum(
+            1
+            for plan in day_plans
+            for b in plan.occupied
+            if b["kind"] == "meal" and b.get("note") == MEAL_NOTE_BLOCKED
+        )
+        if blocked_meals:
+            warnings.append(
+                {
+                    "code": "meal_conflict",
+                    "message": f"{blocked_meals} 餐次与日程冲突且 ±{FLEX_MEAL_SHIFT_MAX} 分钟内无法避让，仍按原时间就餐",
+                }
+            )
 
         tier_results.append(
             {
@@ -267,6 +332,7 @@ def plan_week(state: State, start_date: date, days: int = 7, tiers=DEFAULT_TIERS
                     "break_min": tier.break_min,
                     "min_importance": tier.min_importance,
                     "optional_habits": tier.optional_habits,
+                    "flexible_meals": state.habits.flexible_meals,
                 },
                 "days": day_rows,
                 "metrics": {

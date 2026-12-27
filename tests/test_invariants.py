@@ -100,6 +100,29 @@ class RandomInvariantTest(unittest.TestCase):
             for tier in plan["tiers"]:
                 self._check_tier(case_index, tier)
 
+    def test_flexible_meals_invariants(self):
+        """灵活就餐开启：五类不变量照旧，且餐块时长守恒、对齐、不越出活动窗口。"""
+        rng = random.Random(20261215)
+        for case_index in range(SCENARIOS):
+            raw = random_case(rng)
+            raw["habits"]["flexible_meals"] = True
+            state = parse_state(raw)
+            nominal = {m.name: m.end - m.start for m in state.habits.meals}
+            plan = plan_week(state, START, days=7)
+            for tier in plan["tiers"]:
+                tag = f"case {case_index} tier {tier['name']}"
+                self.assertTrue(tier["params"]["flexible_meals"], tag)
+                self._check_tier(case_index, tier)
+                for day in tier["days"]:
+                    win_start = day["window"]["start_min"]
+                    meals = [b for b in day["blocks"] if b["kind"] == "meal"]
+                    self.assertEqual(len(meals), 3, tag)
+                    for meal in meals:
+                        self.assertEqual(meal["start_min"] % 5, 0, tag)
+                        self.assertEqual(meal["end_min"] - meal["start_min"], nominal[meal["title"]], tag)
+                        self.assertGreaterEqual(meal["start_min"], win_start, tag)
+                        self.assertLessEqual(meal["end_min"], 1440, tag)
+
     def _check_tier(self, case_index: int, tier: dict) -> None:
         tag = f"case {case_index} tier {tier['name']}"
         cap = tier["params"]["daily_cap_min"]

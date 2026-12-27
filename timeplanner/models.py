@@ -48,6 +48,7 @@ class Habits:
     bed: int  # 就寝（可 >1440 表示跨午夜）
     meals: tuple[MealBlock, ...]
     optional_habits: tuple[OptionalHabit, ...]
+    flexible_meals: bool = False  # 灵活就餐：冲突时三餐可在 ±60 分钟内就近平移
 
     @property
     def bed_same_day(self) -> int:
@@ -120,6 +121,7 @@ def empty_state() -> dict:
                 {"name": "晚餐", "start": "18:00", "end": "19:00"},
             ],
             "optional_habits": [],
+            "flexible_meals": False,
         },
         "events": [],
         "tasks": [],
@@ -215,6 +217,11 @@ def _parse_habits(raw, errors: list[dict]) -> Habits:
             _check_awake(start, end, wake, bed_same_day, f"habits.optional_habits[{i}]", errors)
             optional.append(OptionalHabit(name=name, start=start, end=end))
 
+    flexible = raw.get("flexible_meals", False)
+    if not isinstance(flexible, bool):
+        errors.append({"field": "habits.flexible_meals", "message": "flexible_meals 须为布尔值"})
+        flexible = False
+
     if wake is None or bed is None:
         return fallback
     return Habits(
@@ -222,6 +229,7 @@ def _parse_habits(raw, errors: list[dict]) -> Habits:
         bed=bed,
         meals=tuple(meals),
         optional_habits=tuple(optional),
+        flexible_meals=flexible,
     )
 
 

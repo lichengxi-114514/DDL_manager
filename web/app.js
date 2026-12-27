@@ -380,6 +380,7 @@ function renderInputs(state) {
   clearRows();
   setTimePair($("habit-wake"), state.habits.wake);
   setTimePair($("habit-bed"), state.habits.bed);
+  $("flex-meals").checked = !!state.habits.flexible_meals;
   state.events.forEach(addEventRow);
   state.tasks.forEach(addTaskRow);
   (state.habits.meals || []).forEach(addMealRow);
@@ -436,6 +437,7 @@ function collectState() {
       bed: readTimePair($("habit-bed")),
       meals,
       optional_habits: optional,
+      flexible_meals: $("flex-meals").checked,
     },
     events,
     tasks,
@@ -486,6 +488,7 @@ function renderTierMeta(tier) {
     ["段间休息", p.break_min + " 分"],
     ["任务门槛", "★≥" + p.min_importance],
     ["可选习惯", p.optional_habits === "skip" ? "可跳过" : "保留"],
+    ["就餐模式", p.flexible_meals ? "灵活 ±60 分" : "固定"],
   ];
   for (const [label, value] of chips) {
     const chip = el("span", { class: "chip" });
@@ -551,7 +554,8 @@ function renderDays(tier) {
         class: blockClass(block),
         style: "top:" + top.toFixed(2) + "%;height:" + height.toFixed(2) + "%",
         title: fmtMin(block.start_min) + "–" + fmtMin(block.end_min) + " " + block.title +
-          (block.importance ? "（★" + block.importance + "）" : ""),
+          (block.importance ? "（★" + block.importance + "）" : "") +
+          (block.note ? "（" + block.note + "）" : ""),
       });
       node.append(document.createTextNode(fmtMin(block.start_min) + " " + block.title));
       if (block.note) node.append(el("span", { class: "note", text: block.note }));
@@ -672,10 +676,11 @@ async function init() {
     showError(res.error);
   }
 
-  // 演示模式：?auto=1 载入示例并直接生成，可加 tier=0..2 / err=1
+  // 演示模式：?auto=1 载入示例并直接生成，可加 tier=0..2 / err=1 / flex=1
   const params = new URLSearchParams(location.search);
   if (params.get("auto") === "1") {
     await loadExample();
+    if (params.get("flex") === "1") $("flex-meals").checked = true;
     await generate();
     const tierParam = params.get("tier");
     if (tierParam !== null && currentPlan) {
