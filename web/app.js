@@ -262,13 +262,13 @@ function renderTimetable() {
       drawn += 1;
       const top = ((item.start - rangeStart) / span) * 100;
       const rawPx = ((item.end - item.start) / span) * TT_HEIGHT;
-      const heightPx = Math.max(rawPx, 12);
+      const heightPx = Math.max(rawPx, 15);
       const height = (heightPx / TT_HEIGHT) * 100;
       const widthFrac = item.laneSpan / laneCount;
       let sizeClass = "";
-      if (rawPx < 12) sizeClass = " tiny";
-      else if (heightPx >= 44) sizeClass = " tall";
-      else if (heightPx >= 26) sizeClass = " time";
+      if (rawPx < 17) sizeClass = " tiny";
+      else if (heightPx >= 50) sizeClass = " tall";
+      else if (heightPx >= 34) sizeClass = " time";
       // 分栏后的窄块：两栏用窄体换行，三栏及以上每栏只容得下一个字，改为竖排
       if (widthFrac < 1 && sizeClass !== " tiny") {
         sizeClass += widthFrac <= 0.34 ? " vtext" : " narrow";
